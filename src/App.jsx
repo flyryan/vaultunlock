@@ -1,32 +1,28 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 
-// Keypad unlock with admin gate protected by a password
-// Hold on the logo to open an auth prompt for admin. You can also open with #admin, which still requires the password
-// The unlock code and admin password are stored in localStorage
-
 const DEFAULT_CODE = "24681357"; // eight digits
 const STORAGE_KEY = "secret_code";
 const ADMIN_KEY = "admin_password";
 const DEFAULT_ADMIN = "1234"; // change this after first run
 
-function getStoredCode(): string {
+function getStoredCode() {
   try {
     const v = localStorage.getItem(STORAGE_KEY);
     if (!v) return DEFAULT_CODE;
-    if (!isEightDigits(v)) return DEFAULT_CODE;
+    if (!/^[0-9]{8}$/.test(v)) return DEFAULT_CODE;
     return v;
   } catch {
     return DEFAULT_CODE;
   }
 }
 
-function setStoredCode(next: string) {
+function setStoredCode(next) {
   try {
     localStorage.setItem(STORAGE_KEY, next);
   } catch {}
 }
 
-function getAdminPassword(): string {
+function getAdminPassword() {
   try {
     const v = localStorage.getItem(ADMIN_KEY);
     if (!v) {
@@ -39,39 +35,22 @@ function getAdminPassword(): string {
   }
 }
 
-function setAdminPassword(next: string) {
+function setAdminPassword(next) {
   try {
     localStorage.setItem(ADMIN_KEY, next);
   } catch {}
 }
 
-function isDigit(ch: string) {
-  return ch >= "0" && ch <= "9";
-}
-
-function onlyDigits(s: string) {
-  let out = "";
-  for (const ch of s) if (isDigit(ch)) out += ch;
-  return out;
-}
-
-function isEightDigits(s: string) {
-  if (s.length !== 8) return false;
-  for (const ch of s) if (!isDigit(ch)) return false;
-  return true;
-}
-
 export default function KeypadUnlockApp() {
-  const [digits, setDigits] = useState<string[]>([]);
-  const [status, setStatus] = useState<"idle" | "success" | "error">("idle");
+  const [digits, setDigits] = useState([]);
+  const [status, setStatus] = useState("idle"); // idle, success, error
   const [message, setMessage] = useState("Enter code");
-  const [secret, setSecret] = useState<string>(getStoredCode());
-  const [isAdmin, setIsAdmin] = useState<boolean>(false);
-  const [showAuth, setShowAuth] = useState<boolean>(false);
+  const [secret, setSecret] = useState(getStoredCode());
+  const [isAdmin, setIsAdmin] = useState(false);
+  const [showAuth, setShowAuth] = useState(false);
   const isLocked = status !== "success";
-  const resetTimer = useRef<number | null>(null);
+  const resetTimer = useRef(null);
 
-  // if hash includes admin, still require password
   useEffect(() => {
     const onHash = () => {
       if (window.location.hash === "#admin") setShowAuth(true);
@@ -81,7 +60,6 @@ export default function KeypadUnlockApp() {
     return () => window.removeEventListener("hashchange", onHash);
   }, []);
 
-  // Background color based on status
   const bgClass = useMemo(() => {
     if (status === "success") return "bg-green-600";
     if (status === "error") return "bg-red-700";
@@ -94,33 +72,27 @@ export default function KeypadUnlockApp() {
     };
   }, []);
 
-  const handleDigit = (d: string) => {
+  const handleDigit = (d) => {
     if (!isLocked) return;
     if (status === "error") return;
     if (digits.length >= 8) return;
 
     const next = [...digits, d];
     setDigits(next);
-
-    if (next.length === 8) {
-      checkCode(next.join(""));
-    }
+    if (next.length === 8) checkCode(next.join(""));
   };
 
   const backspace = () => {
-    if (!isLocked) return;
-    if (status === "error") return;
-    if (digits.length === 0) return;
-    setDigits((prev) => prev.slice(0, -1));
+    if (!isLocked || status === "error" || digits.length === 0) return;
+    setDigits((p) => p.slice(0, -1));
   };
 
   const clearAll = () => {
-    if (!isLocked) return;
-    if (status === "error") return;
+    if (!isLocked || status === "error") return;
     setDigits([]);
   };
 
-  async function checkCode(input: string) {
+  function checkCode(input) {
     const ok = input === secret;
     if (ok) {
       setStatus("success");
@@ -149,9 +121,7 @@ export default function KeypadUnlockApp() {
         <header className="mb-6">
           <LogoBar onLongPress={() => setShowAuth(true)} />
           <h1 className="mt-4 text-center text-3xl font-semibold tracking-tight select-none">{message}</h1>
-          {isAdmin && (
-            <p className="mt-2 text-center text-white/70 text-sm">Admin mode</p>
-          )}
+          {isAdmin && <p className="mt-2 text-center text-white/70 text-sm">Admin mode</p>}
         </header>
 
         {status === "success" && !isAdmin && (
@@ -168,7 +138,6 @@ export default function KeypadUnlockApp() {
 
         {!isAdmin && (
           <>
-            {/* Display boxes */}
             <div className="grid grid-cols-8 gap-2 mb-6">
               {Array.from({ length: 8 }).map((_, i) => {
                 const filled = i < digits.length;
@@ -176,7 +145,7 @@ export default function KeypadUnlockApp() {
                 return (
                   <div
                     key={i}
-                    className={`h-14 rounded-xl flex items-center justify-center text-2xl font-medium bg-white/10 backdrop-blur-sm border border-white/20`}
+                    className="h-14 rounded-xl flex items-center justify-center text-2xl font-medium bg-white/10 backdrop-blur-sm border border-white/20"
                     aria-label={`Digit ${i + 1} ${filled ? char : "empty"}`}
                   >
                     <span className="select-none">{char}</span>
@@ -185,7 +154,6 @@ export default function KeypadUnlockApp() {
               })}
             </div>
 
-            {/* Keypad */}
             <div className="grid grid-cols-3 gap-3">
               {keypad.map((k) => {
                 const isAction = k === "bksp" || k === "clear";
@@ -200,7 +168,7 @@ export default function KeypadUnlockApp() {
                     key={k}
                     onClick={onClick}
                     disabled={!isLocked && !isAction}
-                    className={`h-16 rounded-2xl border border-white/20 bg-white/10 text-2xl font-semibold flex items-center justify-center active:scale-95 transition disabled:opacity-50 disabled:cursor-not-allowed`}
+                    className="h-16 rounded-2xl border border-white/20 bg-white/10 text-2xl font-semibold flex items-center justify-center active:scale-95 transition disabled:opacity-50 disabled:cursor-not-allowed"
                     aria-label={label}
                   >
                     {label}
@@ -239,8 +207,8 @@ export default function KeypadUnlockApp() {
   );
 }
 
-function useLongPress(callback: () => void, ms = 1200) {
-  const timer = useRef<number | null>(null);
+function useLongPress(callback, ms = 1200) {
+  const timer = useRef(null);
   const start = () => {
     if (timer.current) window.clearTimeout(timer.current);
     timer.current = window.setTimeout(() => {
@@ -260,10 +228,10 @@ function useLongPress(callback: () => void, ms = 1200) {
     onTouchStart: start,
     onTouchEnd: clear,
     onTouchCancel: clear,
-  } as const;
+  };
 }
 
-function LogoBar({ onLongPress }: { onLongPress: () => void }) {
+function LogoBar({ onLongPress }) {
   const handlers = useLongPress(onLongPress, 1200);
   return (
     <div
@@ -277,7 +245,7 @@ function LogoBar({ onLongPress }: { onLongPress: () => void }) {
   );
 }
 
-function ResetBar({ onLongPress }: { onLongPress: () => void }) {
+function ResetBar({ onLongPress }) {
   const handlers = useLongPress(onLongPress, 1200);
   return (
     <button
@@ -291,14 +259,14 @@ function ResetBar({ onLongPress }: { onLongPress: () => void }) {
   );
 }
 
-function AuthModal({ onClose, onSuccess }: { onClose: () => void; onSuccess: () => void }) {
+function AuthModal({ onClose, onSuccess }) {
   const [pwd, setPwd] = useState("");
-  const [msg, setMsg] = useState<string>("Enter admin password");
-  const inputRef = useRef<HTMLInputElement | null>(null);
+  const [msg, setMsg] = useState("Enter admin password");
+  const inputRef = useRef(null);
 
   useEffect(() => {
     inputRef.current?.focus();
-    const onEsc = (e: KeyboardEvent) => {
+    const onEsc = (e) => {
       if (e.key === "Escape") onClose();
     };
     window.addEventListener("keydown", onEsc);
@@ -345,14 +313,14 @@ function AuthModal({ onClose, onSuccess }: { onClose: () => void; onSuccess: () 
   );
 }
 
-function AdminPanel({ secret, onSetSecret, onExit }: { secret: string; onSetSecret: (s: string) => void; onExit: () => void }) {
+function AdminPanel({ secret, onSetSecret, onExit }) {
   const [current, setCurrent] = useState("");
   const [next, setNext] = useState("");
   const [confirmNext, setConfirmNext] = useState("");
-  const [msg, setMsg] = useState<string>("Enter current code and new code");
+  const [msg, setMsg] = useState("Enter current code and new code");
 
   const save = () => {
-    if (!isEightDigits(current) || !isEightDigits(next) || !isEightDigits(confirmNext)) {
+    if (![current, next, confirmNext].every((c) => /^[0-9]{8}$/.test(c))) {
       setMsg("All fields must be eight digits");
       return;
     }
@@ -387,56 +355,11 @@ function AdminPanel({ secret, onSetSecret, onExit }: { secret: string; onSetSecr
           <button onClick={onExit} className="flex-1 h-12 rounded-xl border border-white/20 bg-white/10 text-lg font-semibold">Exit</button>
         </div>
       </form>
-
-      <AdminPasswordPanel />
     </div>
   );
 }
 
-function AdminPasswordPanel() {
-  const [cur, setCur] = useState("");
-  const [next, setNext] = useState("");
-  const [confirm, setConfirm] = useState("");
-  const [note, setNote] = useState("Change admin password");
-
-  const savePwd = () => {
-    const real = getAdminPassword();
-    if (cur !== real) {
-      setNote("Current password is wrong");
-      return;
-    }
-    if (next.length < 4) {
-      setNote("Use at least four characters");
-      return;
-    }
-    if (next !== confirm) {
-      setNote("New passwords do not match");
-      return;
-    }
-    setAdminPassword(next);
-    setCur("");
-    setNext("");
-    setConfirm("");
-    setNote("Saved new admin password");
-  };
-
-  return (
-    <div className="mt-6 border-t border-white/20 pt-4">
-      <h3 className="text-lg font-semibold mb-2">Admin password</h3>
-      <p className="text-sm text-white/70 mb-3">{note}</p>
-      <div className="grid gap-3">
-        <TextField label="Current password" value={cur} onChange={setCur} password />
-        <TextField label="New password" value={next} onChange={setNext} password />
-        <TextField label="Confirm new password" value={confirm} onChange={setConfirm} password />
-        <div className="flex gap-3">
-          <button onClick={savePwd} className="flex-1 h-12 rounded-xl border border-white/20 bg-white/10 text-lg font-semibold">Save password</button>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function Field({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) {
+function Field({ label, value, onChange }) {
   return (
     <label className="block">
       <span className="text-sm text-white/80">{label}</span>
@@ -445,25 +368,8 @@ function Field({ label, value, onChange }: { label: string; value: string; onCha
         inputMode="numeric"
         maxLength={8}
         value={value}
-        onChange={(e) => {
-          const only = onlyDigits(e.target.value).slice(0, 8);
-          onChange(only);
-        }}
+        onChange={(e) => onChange(e.target.value.replace(/\D/g, "").slice(0, 8))}
         placeholder="Eight digits"
-      />
-    </label>
-  );
-}
-
-function TextField({ label, value, onChange, password }: { label: string; value: string; onChange: (v: string) => void; password?: boolean }) {
-  return (
-    <label className="block">
-      <span className="text-sm text-white/80">{label}</span>
-      <input
-        className="mt-1 w-full h-12 bg-black/40 border border-white/20 rounded-xl px-3 text-lg outline-none"
-        type={password ? "password" : "text"}
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
       />
     </label>
   );
