@@ -4,8 +4,6 @@ const DEFAULT_CODE = "24681357";
 const STORAGE_KEY = "secret_code";
 const ADMIN_KEY = "admin_password";
 const DEFAULT_ADMIN = "1234";
-
-// how long a newly typed digit stays visible before masking
 const MASK_DELAY_MS = 800;
 
 function getStoredCode() {
@@ -31,7 +29,9 @@ function getAdminPassword() {
       return DEFAULT_ADMIN;
     }
     return v;
-  } catch { return DEFAULT_ADMIN; }
+  } catch {
+    return DEFAULT_ADMIN;
+  }
 }
 
 function setAdminPassword(next) {
@@ -39,16 +39,16 @@ function setAdminPassword(next) {
 }
 
 export default function KeypadUnlockApp() {
-  const [digits, setDigits] = useState([]);           // array of entered chars
-  const [masked, setMasked] = useState([]);           // array of booleans per index
-  const [status, setStatus] = useState("idle");       // idle, success, error
+  const [digits, setDigits] = useState([]);
+  const [masked, setMasked] = useState([]);
+  const [status, setStatus] = useState("idle");
   const [message, setMessage] = useState("Enter code");
   const [secret, setSecret] = useState(getStoredCode());
   const [isAdmin, setIsAdmin] = useState(false);
   const [showAuth, setShowAuth] = useState(false);
   const isLocked = status !== "success";
   const resetTimer = useRef(null);
-  const maskTimers = useRef([]);                      // per index timers
+  const maskTimers = useRef([]);
 
   useEffect(() => {
     const onHash = () => { if (window.location.hash === "#admin") setShowAuth(true); };
@@ -66,20 +66,16 @@ export default function KeypadUnlockApp() {
   useEffect(() => {
     return () => {
       if (resetTimer.current) window.clearTimeout(resetTimer.current);
-      // clear any pending mask timers on unmount
       maskTimers.current.forEach(t => t && clearTimeout(t));
     };
   }, []);
 
   const handleDigit = (d) => {
-    if (!isLocked) return;
-    if (status === "error") return;
-    if (digits.length >= 8) return;
+    if (!isLocked || status === "error" || digits.length >= 8) return;
 
     const nextDigits = [...digits, d];
     const idx = nextDigits.length - 1;
 
-    // show the new digit, unmasked
     setDigits(nextDigits);
     setMasked(prev => {
       const m = prev.slice();
@@ -87,7 +83,6 @@ export default function KeypadUnlockApp() {
       return m;
     });
 
-    // set a timer to mask this position
     if (maskTimers.current[idx]) clearTimeout(maskTimers.current[idx]);
     maskTimers.current[idx] = setTimeout(() => {
       setMasked(prev => {
@@ -103,22 +98,17 @@ export default function KeypadUnlockApp() {
   const backspace = () => {
     if (!isLocked || status === "error" || digits.length === 0) return;
     const next = digits.slice(0, -1);
-    const newLen = next.length;
-
-    // clear any timer for the removed index
     const idx = digits.length - 1;
     if (maskTimers.current[idx]) {
       clearTimeout(maskTimers.current[idx]);
       maskTimers.current[idx] = null;
     }
-
     setDigits(next);
-    setMasked(prev => prev.slice(0, newLen));
+    setMasked(prev => prev.slice(0, next.length));
   };
 
   const clearAll = () => {
     if (!isLocked || status === "error") return;
-    // clear all timers
     maskTimers.current.forEach(t => t && clearTimeout(t));
     maskTimers.current = [];
     setDigits([]);
@@ -238,16 +228,25 @@ function useLongPress(callback, ms = 1200) {
       timer.current = null;
     }
   };
-  return { onMouseDown: start, onMouseUp: clear, onMouseLeave: clear, onTouchStart: start, onTouchEnd: clear, onTouchCancel: clear };
+  return {
+    onMouseDown: start,
+    onMouseUp: clear,
+    onMouseLeave: clear,
+    onTouchStart: start,
+    onTouchEnd: clear,
+    onTouchCancel: clear,
+  };
 }
 
 function LogoBar({ onLongPress }) {
   const handlers = useLongPress(onLongPress, 1200);
   return (
-    <div className="w-full h-20 flex items-center justify-center select-none"
-         {...handlers}
-         aria-label="Logo"
-         title="Press and hold to open admin">
+    <div
+      className="w-full h-20 flex items-center justify-center select-none"
+      {...handlers}
+      aria-label="Logo"
+      title="Press and hold to open admin"
+    >
       <img
         src="/trend.png"
         alt="VaultUnlock Logo"
@@ -260,10 +259,12 @@ function LogoBar({ onLongPress }) {
 function ResetBar({ onLongPress }) {
   const handlers = useLongPress(onLongPress, 1200);
   return (
-    <button className="w-full h-12 rounded-2xl bg-white/10 border border-white/20 flex items-center justify-center text-lg font-semibold tracking-wide"
-            {...handlers}
-            aria-label="Reset"
-            title="Press and hold to reset">
+    <button
+      className="w-full h-12 rounded-2xl bg-white/10 border border-white/20 flex items-center justify-center text-lg font-semibold tracking-wide"
+      {...handlers}
+      aria-label="Reset"
+      title="Press and hold to reset"
+    >
       HOLD TO RESET
     </button>
   );
@@ -320,9 +321,18 @@ function AdminPanel({ secret, onSetSecret, onExit }) {
   const [msg, setMsg] = useState("Enter current code and new code");
 
   const save = () => {
-    if (![current, next, confirmNext].every((c) => /^[0-9]{8}$/.test(c))) { setMsg("All fields must be eight digits"); return; }
-    if (current !== secret) { setMsg("Current code does not match"); return; }
-    if (next !== confirmNext) { setMsg("New codes do not match"); return; }
+    if (![current, next, confirmNext].every((c) => /^[0-9]{8}$/.test(c))) {
+      setMsg("All fields must be eight digits");
+      return;
+    }
+    if (current !== secret) {
+      setMsg("Current code does not match");
+      return;
+    }
+    if (next !== confirmNext) {
+      setMsg("New codes do not match");
+      return;
+    }
     onSetSecret(next);
     setMsg("Saved new code");
   };
@@ -331,7 +341,13 @@ function AdminPanel({ secret, onSetSecret, onExit }) {
     <div className="bg-white/10 rounded-2xl p-4 border border-white/20">
       <h2 className="text-xl mb-3 font-semibold">Admin settings</h2>
       <p className="mb-4 text-sm text-white/70">{msg}</p>
-      <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); save(); }}>
+      <form
+        className="space-y-3"
+        onSubmit={(e) => {
+          e.preventDefault();
+          save();
+        }}
+      >
         <Field label="Current code" value={current} onChange={setCurrent} />
         <Field label="New code" value={next} onChange={setNext} />
         <Field label="Confirm new code" value={confirmNext} onChange={setConfirmNext} />
