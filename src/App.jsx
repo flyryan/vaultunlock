@@ -244,11 +244,15 @@ function useLongPress(callback, ms = 1200) {
 function LogoBar({ onLongPress }) {
   const handlers = useLongPress(onLongPress, 1200);
   return (
-    <div className="w-full h-16 rounded-2xl bg-white/10 border border-white/20 flex items-center justify-center select-none"
+    <div className="w-full h-20 flex items-center justify-center select-none"
          {...handlers}
          aria-label="Logo"
          title="Press and hold to open admin">
-      <span className="font-bold tracking-widest">LOGO</span>
+      <img
+        src="/trend.png"
+        alt="VaultUnlock Logo"
+        className="h-16 object-contain"
+      />
     </div>
   );
 }
