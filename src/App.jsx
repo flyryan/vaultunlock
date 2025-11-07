@@ -18,7 +18,9 @@ function getStoredCode() {
 }
 
 function setStoredCode(next) {
-  try { localStorage.setItem(STORAGE_KEY, next); } catch {}
+  try {
+    localStorage.setItem(STORAGE_KEY, next);
+  } catch {}
 }
 
 function getAdminPassword() {
@@ -35,7 +37,9 @@ function getAdminPassword() {
 }
 
 function setAdminPassword(next) {
-  try { localStorage.setItem(ADMIN_KEY, next); } catch {}
+  try {
+    localStorage.setItem(ADMIN_KEY, next);
+  } catch {}
 }
 
 export default function KeypadUnlockApp() {
@@ -51,7 +55,9 @@ export default function KeypadUnlockApp() {
   const maskTimers = useRef([]);
 
   useEffect(() => {
-    const onHash = () => { if (window.location.hash === "#admin") setShowAuth(true); };
+    const onHash = () => {
+      if (window.location.hash === "#admin") setShowAuth(true);
+    };
     onHash();
     window.addEventListener("hashchange", onHash);
     return () => window.removeEventListener("hashchange", onHash);
@@ -66,7 +72,7 @@ export default function KeypadUnlockApp() {
   useEffect(() => {
     return () => {
       if (resetTimer.current) window.clearTimeout(resetTimer.current);
-      maskTimers.current.forEach(t => t && clearTimeout(t));
+      maskTimers.current.forEach((t) => t && clearTimeout(t));
     };
   }, []);
 
@@ -77,7 +83,7 @@ export default function KeypadUnlockApp() {
     const idx = nextDigits.length - 1;
 
     setDigits(nextDigits);
-    setMasked(prev => {
+    setMasked((prev) => {
       const m = prev.slice();
       m[idx] = false;
       return m;
@@ -85,7 +91,7 @@ export default function KeypadUnlockApp() {
 
     if (maskTimers.current[idx]) clearTimeout(maskTimers.current[idx]);
     maskTimers.current[idx] = setTimeout(() => {
-      setMasked(prev => {
+      setMasked((prev) => {
         const m = prev.slice();
         m[idx] = true;
         return m;
@@ -104,12 +110,12 @@ export default function KeypadUnlockApp() {
       maskTimers.current[idx] = null;
     }
     setDigits(next);
-    setMasked(prev => prev.slice(0, next.length));
+    setMasked((prev) => prev.slice(0, next.length));
   };
 
   const clearAll = () => {
     if (!isLocked || status === "error") return;
-    maskTimers.current.forEach(t => t && clearTimeout(t));
+    maskTimers.current.forEach((t) => t && clearTimeout(t));
     maskTimers.current = [];
     setDigits([]);
     setMasked([]);
@@ -123,6 +129,15 @@ export default function KeypadUnlockApp() {
     } else {
       setStatus("error");
       setMessage("Incorrect combination");
+
+      // Play audio when incorrect code is entered
+      try {
+        const audio = new Audio("/safe-locked.mp3");
+        audio.play().catch(() => {});
+      } catch (e) {
+        console.error("Audio playback failed:", e);
+      }
+
       resetTimer.current = window.setTimeout(() => {
         clearAll();
         setStatus("idle");
@@ -131,15 +146,19 @@ export default function KeypadUnlockApp() {
     }
   }
 
-  const keypad = ["1","2","3","4","5","6","7","8","9","bksp","0","clear"];
+  const keypad = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "bksp", "0", "clear"];
 
   return (
     <div className={`${bgClass} min-h-screen text-white flex items-center justify-center p-6`}>
       <div className="w-full max-w-sm sm:max-w-md md:max-w-lg">
         <header className="mb-6">
           <LogoBar onLongPress={() => setShowAuth(true)} />
-          <h1 className="mt-4 text-center text-3xl font-semibold tracking-tight select-none">{message}</h1>
-          {isAdmin && <p className="mt-2 text-center text-white/70 text-sm">Admin mode</p>}
+          <h1 className="mt-4 text-center text-3xl font-semibold tracking-tight select-none">
+            {message}
+          </h1>
+          {isAdmin && (
+            <p className="mt-2 text-center text-white/70 text-sm">Admin mode</p>
+          )}
         </header>
 
         {status === "success" && !isAdmin && (
@@ -200,8 +219,14 @@ export default function KeypadUnlockApp() {
         {isAdmin && (
           <AdminPanel
             secret={secret}
-            onSetSecret={(next) => { setSecret(next); setStoredCode(next); }}
-            onExit={() => { setIsAdmin(false); window.location.hash = ""; }}
+            onSetSecret={(next) => {
+              setSecret(next);
+              setStoredCode(next);
+            }}
+            onExit={() => {
+              setIsAdmin(false);
+              window.location.hash = "";
+            }}
           />
         )}
       </div>
@@ -209,7 +234,10 @@ export default function KeypadUnlockApp() {
       {showAuth && (
         <AuthModal
           onClose={() => setShowAuth(false)}
-          onSuccess={() => { setIsAdmin(true); setShowAuth(false); }}
+          onSuccess={() => {
+            setIsAdmin(true);
+            setShowAuth(false);
+          }}
         />
       )}
     </div>
@@ -247,11 +275,7 @@ function LogoBar({ onLongPress }) {
       aria-label="Logo"
       title="Press and hold to open admin"
     >
-      <img
-        src="/trend.png"
-        alt="VaultUnlock Logo"
-        className="h-16 object-contain"
-      />
+      <img src="/trend.png" alt="VaultUnlock Logo" className="h-16 object-contain" />
     </div>
   );
 }
@@ -277,15 +301,23 @@ function AuthModal({ onClose, onSuccess }) {
 
   useEffect(() => {
     inputRef.current?.focus();
-    const onEsc = (e) => { if (e.key === "Escape") onClose(); };
+    const onEsc = (e) => {
+      if (e.key === "Escape") onClose();
+    };
     window.addEventListener("keydown", onEsc);
     return () => window.removeEventListener("keydown", onEsc);
   }, [onClose]);
 
   const tryOpen = () => {
     const real = getAdminPassword();
-    if (pwd === real) { setMsg("Access granted"); onSuccess(); }
-    else { setMsg("Wrong password"); setPwd(""); inputRef.current?.focus(); }
+    if (pwd === real) {
+      setMsg("Access granted");
+      onSuccess();
+    } else {
+      setMsg("Wrong password");
+      setPwd("");
+      inputRef.current?.focus();
+    }
   };
 
   return (
@@ -302,12 +334,24 @@ function AuthModal({ onClose, onSuccess }) {
             value={pwd}
             onChange={(e) => setPwd(e.target.value)}
             placeholder="Enter password"
-            onKeyDown={(e) => { if (e.key === "Enter") tryOpen(); }}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") tryOpen();
+            }}
           />
         </label>
         <div className="flex gap-3">
-          <button onClick={tryOpen} className="flex-1 h-12 rounded-xl border border-white/20 bg-white/10 text-lg font-semibold">Open</button>
-          <button onClick={onClose} className="flex-1 h-12 rounded-xl border border-white/20 bg-white/10 text-lg font-semibold">Cancel</button>
+          <button
+            onClick={tryOpen}
+            className="flex-1 h-12 rounded-xl border border-white/20 bg-white/10 text-lg font-semibold"
+          >
+            Open
+          </button>
+          <button
+            onClick={onClose}
+            className="flex-1 h-12 rounded-xl border border-white/20 bg-white/10 text-lg font-semibold"
+          >
+            Cancel
+          </button>
         </div>
       </div>
     </div>
@@ -352,8 +396,18 @@ function AdminPanel({ secret, onSetSecret, onExit }) {
         <Field label="New code" value={next} onChange={setNext} />
         <Field label="Confirm new code" value={confirmNext} onChange={setConfirmNext} />
         <div className="flex gap-3 pt-2">
-          <button type="submit" className="flex-1 h-12 rounded-xl border border-white/20 bg-white/10 text-lg font-semibold">Save</button>
-          <button onClick={onExit} className="flex-1 h-12 rounded-xl border border-white/20 bg-white/10 text-lg font-semibold">Exit</button>
+          <button
+            type="submit"
+            className="flex-1 h-12 rounded-xl border border-white/20 bg-white/10 text-lg font-semibold"
+          >
+            Save
+          </button>
+          <button
+            onClick={onExit}
+            className="flex-1 h-12 rounded-xl border border-white/20 bg-white/10 text-lg font-semibold"
+          >
+            Exit
+          </button>
         </div>
       </form>
     </div>
