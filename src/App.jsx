@@ -136,9 +136,16 @@ export default function App() {
 
   return (
     <div style={{ maxWidth: 420, margin: "2rem auto", fontFamily: "system-ui, sans-serif" }}>
-      <h1>Vault Unlock v3</h1>
+      <h1>Vault Unlock v4</h1>
 
-      <div style={{ marginBottom: "0.5rem", fontSize: "1.5rem", letterSpacing: "0.2rem", border: "1px solid #ccc", padding: "0.5rem", textAlign: "center" }}>
+      <div style={{
+        marginBottom: "0.5rem",
+        fontSize: "1.5rem",
+        letterSpacing: "0.2rem",
+        border: "1px solid #ccc",
+        padding: "0.5rem",
+        textAlign: "center"
+      }}>
         {masked || "________"}
       </div>
 
@@ -156,13 +163,24 @@ export default function App() {
       </div>
 
       {showAdmin && (
-        <div style={{ marginTop: "1rem", border: "1px solid #ddd", padding: "1rem", borderRadius: 8 }}>
-          <h2>Admin Panel</h2>
+        <div style={{
+          marginTop: "1rem",
+          border: "1px solid #ddd",
+          padding: "1rem",
+          borderRadius: 8
+        }}>
+          <h2>Admin Panel v4</h2>
 
           <form onSubmit={saveNewCode} style={{ marginBottom: "1rem" }}>
             <label>
               New unlock code
-              <input name="newcode" defaultValue={code} maxLength={8} pattern="[0-9]{8}" style={{ marginLeft: "0.5rem" }} />
+              <input
+                name="newcode"
+                defaultValue={code}
+                maxLength={8}
+                pattern="[0-9]{8}"
+                style={{ marginLeft: "0.5rem" }}
+              />
             </label>
             <button type="submit" style={{ marginLeft: "0.5rem" }}>Save</button>
           </form>
@@ -170,19 +188,29 @@ export default function App() {
           <form onSubmit={saveNewAdmin} style={{ marginBottom: "1rem" }}>
             <label>
               New admin password
-              <input name="apw" type="password" defaultValue={adminPw} style={{ marginLeft: "0.5rem" }} />
+              <input
+                name="apw"
+                type="password"
+                defaultValue={adminPw}
+                style={{ marginLeft: "0.5rem" }}
+              />
             </label>
             <button type="submit" style={{ marginLeft: "0.5rem" }}>Save</button>
           </form>
 
           <div style={{ marginTop: "1rem" }}>
-            <button id="exit-fullscreen-btn" onClick={exitFullscreen} style={{ padding: "0.75rem 1rem", fontSize: "1rem" }}>
-              Exit Fullscreen
+            <button
+              id="exit-fullscreen-btn"
+              onClick={exitFullscreen}
+              style={{ padding: "0.75rem 1rem", fontSize: "1rem" }}
+            >
+              Exit Fullscreen v4
             </button>
           </div>
 
           <p style={{ fontSize: "0.9rem", color: "#555", marginTop: "0.5rem" }}>
-            This works when the page entered fullscreen itself. If Chromium was started in kiosk mode it will be ignored.
+            This works when the page entered fullscreen itself.
+            If Chromium was started in kiosk mode it will be ignored.
           </p>
         </div>
       )}
