@@ -3,7 +3,7 @@ import React, { useEffect, useRef, useState } from "react";
 const DEFAULT_CODE = "24681357";
 const STORAGE_KEY = "secret_code";
 const ADMIN_KEY = "admin_password";
-const DEFAULT_ADMIN = "1234";
+const DEFAULT_ADMIN = "1235";
 const MASK_DELAY_MS = 800;
 
 function getStoredCode() {
@@ -135,12 +135,12 @@ export default function App() {
   }
 
   return (
-    <div style={{ maxWidth: 420, margin: "2rem auto", fontFamily: "system-ui, sans-serif" }}>
-      <h1>Vault Unlock v4</h1>
+    <div style={{ maxWidth: 480, margin: "2rem auto", fontFamily: "system-ui, sans-serif" }}>
+      <h1>Vault Unlock v42</h1>
 
       <div style={{
         marginBottom: "0.5rem",
-        fontSize: "1.5rem",
+        fontSize: "1.6rem",
         letterSpacing: "0.2rem",
         border: "1px solid #ccc",
         padding: "0.5rem",
@@ -169,7 +169,7 @@ export default function App() {
           padding: "1rem",
           borderRadius: 8
         }}>
-          <h2>Admin Panel v4</h2>
+          <h2>Admin settings v42</h2>
 
           <form onSubmit={saveNewCode} style={{ marginBottom: "1rem" }}>
             <label>
@@ -202,15 +202,14 @@ export default function App() {
             <button
               id="exit-fullscreen-btn"
               onClick={exitFullscreen}
-              style={{ padding: "0.75rem 1rem", fontSize: "1rem" }}
+              style={{ padding: "0.85rem 1.1rem", fontSize: "1rem" }}
             >
-              Exit Fullscreen v4
+              Exit Fullscreen
             </button>
           </div>
 
           <p style={{ fontSize: "0.9rem", color: "#555", marginTop: "0.5rem" }}>
-            This works when the page entered fullscreen itself.
-            If Chromium was started in kiosk mode it will be ignored.
+            This works when the page entered fullscreen itself. If Chromium was started in kiosk mode it will be ignored.
           </p>
         </div>
       )}
