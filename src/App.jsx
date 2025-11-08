@@ -128,7 +128,7 @@ export default function App() {
         await anyDoc.msExitFullscreen();
         return;
       }
-      alert("Could not exit fullscreen from script. If the system started Chromium in kiosk mode this is expected.");
+      alert("Could not exit fullscreen from script. If Chromium started in kiosk mode this is expected.");
     } catch (err) {
       alert("Exit fullscreen failed: " + String(err));
     }
@@ -182,7 +182,7 @@ export default function App() {
           </div>
 
           <p style={{ fontSize: "0.9rem", color: "#555", marginTop: "0.5rem" }}>
-            This button works when the page entered fullscreen itself. If Chromium was started in kiosk mode it will be ignored.
+            This works when the page entered fullscreen itself. If Chromium was started in kiosk mode it will be ignored.
           </p>
         </div>
       )}
