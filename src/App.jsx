@@ -136,7 +136,7 @@ export default function App() {
 
   return (
     <div style={{ maxWidth: 420, margin: "2rem auto", fontFamily: "system-ui, sans-serif" }}>
-      <h1>Vault Unlock</h1>
+      <h1>Vault Unlock v3</h1>
 
       <div style={{ marginBottom: "0.5rem", fontSize: "1.5rem", letterSpacing: "0.2rem", border: "1px solid #ccc", padding: "0.5rem", textAlign: "center" }}>
         {masked || "________"}
