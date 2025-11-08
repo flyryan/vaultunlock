@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 
 const DEFAULT_CODE = "24681357";
 const STORAGE_KEY = "secret_code";
@@ -115,24 +115,20 @@ export default function App() {
 
   async function exitFullscreen() {
     try {
-      // Works when page entered fullscreen via the Fullscreen API
       if (document.fullscreenElement && document.exitFullscreen) {
         await document.exitFullscreen();
         return;
       }
-      // WebKit legacy
       const anyDoc = document;
       if (anyDoc.webkitFullscreenElement && anyDoc.webkitExitFullscreen) {
         await anyDoc.webkitExitFullscreen();
         return;
       }
-      // Vendor specific older API on body
-      const anyEl = document;
-      if (anyEl.msFullscreenElement && anyEl.msExitFullscreen) {
-        await anyEl.msExitFullscreen();
+      if (anyDoc.msFullscreenElement && anyDoc.msExitFullscreen) {
+        await anyDoc.msExitFullscreen();
         return;
       }
-      alert("Could not exit fullscreen from script. If the system started the browser in kiosk mode this is expected.");
+      alert("Could not exit fullscreen from script. If the system started Chromium in kiosk mode this is expected.");
     } catch (err) {
       alert("Exit fullscreen failed: " + String(err));
     }
@@ -156,7 +152,7 @@ export default function App() {
       </div>
 
       <div style={{ marginTop: "1rem" }}>
-        <button onClick={toggleAdmin}>Admin</button>
+        <button onClick={toggleAdmin}>{showAdmin ? "Close Admin" : "Open Admin"}</button>
       </div>
 
       {showAdmin && (
@@ -180,13 +176,13 @@ export default function App() {
           </form>
 
           <div style={{ marginTop: "1rem" }}>
-            <button onClick={exitFullscreen}>Exit Fullscreen</button>
+            <button id="exit-fullscreen-btn" onClick={exitFullscreen} style={{ padding: "0.75rem 1rem", fontSize: "1rem" }}>
+              Exit Fullscreen
+            </button>
           </div>
 
           <p style={{ fontSize: "0.9rem", color: "#555", marginTop: "0.5rem" }}>
-            Note
-            This button works when the page put itself into fullscreen
-            If the OS started Chromium in kiosk mode the browser will ignore script exit requests
+            This button works when the page entered fullscreen itself. If Chromium was started in kiosk mode it will be ignored.
           </p>
         </div>
       )}
