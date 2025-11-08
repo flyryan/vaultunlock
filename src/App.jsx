@@ -130,7 +130,7 @@ export default function KeypadUnlockApp() {
       setStatus("error");
       setMessage("Incorrect combination");
 
-      // Play audio when incorrect code is entered
+      // play audio on incorrect attempt
       try {
         const audio = new Audio("/safe-locked.mp3");
         audio.play().catch(() => {});
@@ -156,9 +156,7 @@ export default function KeypadUnlockApp() {
           <h1 className="mt-4 text-center text-3xl font-semibold tracking-tight select-none">
             {message}
           </h1>
-          {isAdmin && (
-            <p className="mt-2 text-center text-white/70 text-sm">Admin mode</p>
-          )}
+          {isAdmin && <p className="mt-2 text-center text-white/70 text-sm">Admin mode</p>}
         </header>
 
         {status === "success" && !isAdmin && (
@@ -381,6 +379,33 @@ function AdminPanel({ secret, onSetSecret, onExit }) {
     setMsg("Saved new code");
   };
 
+  // exit fullscreen helper
+  const exitFullscreen = async () => {
+    try {
+      const d = document;
+      const hasFs =
+        d.fullscreenElement ||
+        d.webkitFullscreenElement ||
+        d.mozFullScreenElement ||
+        d.msFullscreenElement;
+
+      if (!hasFs) {
+        setMsg("Fullscreen is not active");
+        return;
+      }
+
+      if (d.exitFullscreen) await d.exitFullscreen();
+      else if (d.webkitExitFullscreen) d.webkitExitFullscreen();
+      else if (d.mozCancelFullScreen) d.mozCancelFullScreen();
+      else if (d.msExitFullscreen) d.msExitFullscreen();
+
+      setMsg("Exited fullscreen");
+    } catch (e) {
+      setMsg("Could not exit fullscreen");
+      console.error(e);
+    }
+  };
+
   return (
     <div className="bg-white/10 rounded-2xl p-4 border border-white/20">
       <h2 className="text-xl mb-3 font-semibold">Admin settings</h2>
@@ -403,7 +428,16 @@ function AdminPanel({ secret, onSetSecret, onExit }) {
             Save
           </button>
           <button
+            onClick={exitFullscreen}
+            type="button"
+            className="flex-1 h-12 rounded-xl border border-white/20 bg-white/10 text-lg font-semibold"
+            title="Leave fullscreen mode"
+          >
+            Exit fullscreen
+          </button>
+          <button
             onClick={onExit}
+            type="button"
             className="flex-1 h-12 rounded-xl border border-white/20 bg-white/10 text-lg font-semibold"
           >
             Exit
