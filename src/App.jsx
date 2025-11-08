@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 
+const APP_VERSION = "v44";
 const DEFAULT_CODE = "24681357";
 const STORAGE_KEY = "secret_code";
 const ADMIN_KEY = "admin_password";
@@ -16,13 +17,9 @@ function getStoredCode() {
     return DEFAULT_CODE;
   }
 }
-
 function setStoredCode(next) {
-  try {
-    localStorage.setItem(STORAGE_KEY, next);
-  } catch {}
+  try { localStorage.setItem(STORAGE_KEY, next); } catch {}
 }
-
 function getAdminPassword() {
   try {
     const v = localStorage.getItem(ADMIN_KEY);
@@ -31,15 +28,10 @@ function getAdminPassword() {
       return DEFAULT_ADMIN;
     }
     return v;
-  } catch {
-    return DEFAULT_ADMIN;
-  }
+  } catch { return DEFAULT_ADMIN; }
 }
-
 function setAdminPassword(next) {
-  try {
-    localStorage.setItem(ADMIN_KEY, next);
-  } catch {}
+  try { localStorage.setItem(ADMIN_KEY, next); } catch {}
 }
 
 export default function App() {
@@ -50,11 +42,7 @@ export default function App() {
   const [showAdmin, setShowAdmin] = useState(false);
   const maskTimer = useRef(null);
 
-  useEffect(() => {
-    return () => {
-      if (maskTimer.current) clearTimeout(maskTimer.current);
-    };
-  }, []);
+  useEffect(() => () => { if (maskTimer.current) clearTimeout(maskTimer.current); }, []);
 
   function pushDigit(d) {
     const next = (input + d).slice(0, 8);
@@ -69,83 +57,47 @@ export default function App() {
       return capped;
     });
   }
-
-  function clearInput() {
-    setInput("");
-    setMasked("");
-  }
-
+  function clearInput() { setInput(""); setMasked(""); }
   function checkCode() {
-    if (input === code) {
-      alert("Unlocked");
-      clearInput();
-    } else {
-      alert("Incorrect");
-      clearInput();
-    }
+    if (input === code) { alert("Unlocked"); clearInput(); }
+    else { alert("Incorrect"); clearInput(); }
   }
-
-  function toggleAdmin() {
-    setShowAdmin(s => !s);
-  }
-
+  function toggleAdmin() { setShowAdmin(s => !s); }
   function saveNewCode(e) {
     e.preventDefault();
     const next = e.target.elements.newcode.value.trim();
-    if (!/^[0-9]{8}$/.test(next)) {
-      alert("Code must be eight digits");
-      return;
-    }
-    setCode(next);
-    setStoredCode(next);
-    alert("Code updated");
+    if (!/^[0-9]{8}$/.test(next)) { alert("Code must be eight digits"); return; }
+    setCode(next); setStoredCode(next); alert("Code updated");
   }
-
   function saveNewAdmin(e) {
     e.preventDefault();
     const a = e.target.elements.apw.value.trim();
-    if (a.length < 3) {
-      alert("Admin password too short");
-      return;
-    }
-    setAdminPw(a);
-    setAdminPassword(a);
-    alert("Admin password updated");
+    if (a.length < 3) { alert("Admin password too short"); return; }
+    setAdminPw(a); setAdminPassword(a); alert("Admin password updated");
   }
-
   async function exitFullscreen() {
     try {
-      if (document.fullscreenElement && document.exitFullscreen) {
-        await document.exitFullscreen();
-        return;
-      }
+      if (document.fullscreenElement && document.exitFullscreen) { await document.exitFullscreen(); return; }
       const anyDoc = document;
-      if (anyDoc.webkitFullscreenElement && anyDoc.webkitExitFullscreen) {
-        await anyDoc.webkitExitFullscreen();
-        return;
-      }
-      if (anyDoc.msFullscreenElement && anyDoc.msExitFullscreen) {
-        await anyDoc.msExitFullscreen();
-        return;
-      }
+      if (anyDoc.webkitFullscreenElement && anyDoc.webkitExitFullscreen) { await anyDoc.webkitExitFullscreen(); return; }
+      if (anyDoc.msFullscreenElement && anyDoc.msExitFullscreen) { await anyDoc.msExitFullscreen(); return; }
       alert("Could not exit fullscreen from script. If Chromium started in kiosk mode this is expected.");
-    } catch (err) {
-      alert("Exit fullscreen failed: " + String(err));
-    }
+    } catch (err) { alert("Exit fullscreen failed: " + String(err)); }
+  }
+  function resetLocal() {
+    localStorage.removeItem(STORAGE_KEY);
+    localStorage.removeItem(ADMIN_KEY);
+    localStorage.setItem(ADMIN_KEY, DEFAULT_ADMIN);
+    setCode(DEFAULT_CODE);
+    setAdminPw(DEFAULT_ADMIN);
+    alert("Local data reset to defaults");
   }
 
   return (
-    <div style={{ maxWidth: 480, margin: "2rem auto", fontFamily: "system-ui, sans-serif" }}>
-      <h1>Vault Unlock v42</h1>
+    <div style={{ maxWidth: 520, margin: "2rem auto", fontFamily: "system-ui, sans-serif", color: "#fff" }}>
+      <h1>Vault Unlock {APP_VERSION}</h1>
 
-      <div style={{
-        marginBottom: "0.5rem",
-        fontSize: "1.6rem",
-        letterSpacing: "0.2rem",
-        border: "1px solid #ccc",
-        padding: "0.5rem",
-        textAlign: "center"
-      }}>
+      <div style={{ marginBottom: "0.5rem", fontSize: "1.6rem", letterSpacing: "0.2rem", border: "1px solid #555", padding: "0.5rem", textAlign: "center" }}>
         {masked || "________"}
       </div>
 
@@ -163,24 +115,13 @@ export default function App() {
       </div>
 
       {showAdmin && (
-        <div style={{
-          marginTop: "1rem",
-          border: "1px solid #ddd",
-          padding: "1rem",
-          borderRadius: 8
-        }}>
+        <div style={{ marginTop: "1rem", border: "1px solid #444", padding: "1rem", borderRadius: 8, background: "#111" }}>
           <h2>Admin settings v42</h2>
 
           <form onSubmit={saveNewCode} style={{ marginBottom: "1rem" }}>
             <label>
               New unlock code
-              <input
-                name="newcode"
-                defaultValue={code}
-                maxLength={8}
-                pattern="[0-9]{8}"
-                style={{ marginLeft: "0.5rem" }}
-              />
+              <input name="newcode" defaultValue={code} maxLength={8} pattern="[0-9]{8}" style={{ marginLeft: "0.5rem" }} />
             </label>
             <button type="submit" style={{ marginLeft: "0.5rem" }}>Save</button>
           </form>
@@ -188,29 +129,19 @@ export default function App() {
           <form onSubmit={saveNewAdmin} style={{ marginBottom: "1rem" }}>
             <label>
               New admin password
-              <input
-                name="apw"
-                type="password"
-                defaultValue={adminPw}
-                style={{ marginLeft: "0.5rem" }}
-              />
+              <input name="apw" type="password" defaultValue={adminPw} style={{ marginLeft: "0.5rem" }} />
             </label>
             <button type="submit" style={{ marginLeft: "0.5rem" }}>Save</button>
           </form>
 
-          <div style={{ marginTop: "1rem" }}>
-            <button
-              id="exit-fullscreen-btn"
-              onClick={exitFullscreen}
-              style={{ padding: "0.85rem 1.1rem", fontSize: "1rem" }}
-            >
+          <div style={{ display: "flex", gap: "0.5rem", marginTop: "1rem" }}>
+            <button id="exit-fullscreen-btn" onClick={exitFullscreen} style={{ padding: "0.85rem 1.1rem", fontSize: "1rem" }}>
               Exit Fullscreen
             </button>
+            <button onClick={resetLocal} style={{ padding: "0.85rem 1.1rem", fontSize: "1rem" }}>
+              Reset local data
+            </button>
           </div>
-
-          <p style={{ fontSize: "0.9rem", color: "#555", marginTop: "0.5rem" }}>
-            This works when the page entered fullscreen itself. If Chromium was started in kiosk mode it will be ignored.
-          </p>
         </div>
       )}
     </div>
