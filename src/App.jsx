@@ -42,424 +42,154 @@ function setAdminPassword(next) {
   } catch {}
 }
 
-export default function KeypadUnlockApp() {
-  const [digits, setDigits] = useState([]);
-  const [masked, setMasked] = useState([]);
-  const [status, setStatus] = useState("idle");
-  const [message, setMessage] = useState("Enter code");
-  const [secret, setSecret] = useState(getStoredCode());
-  const [isAdmin, setIsAdmin] = useState(false);
-  const [showAuth, setShowAuth] = useState(false);
-  const isLocked = status !== "success";
-  const resetTimer = useRef(null);
-  const maskTimers = useRef([]);
-
-  useEffect(() => {
-    const onHash = () => {
-      if (window.location.hash === "#admin") setShowAuth(true);
-    };
-    onHash();
-    window.addEventListener("hashchange", onHash);
-    return () => window.removeEventListener("hashchange", onHash);
-  }, []);
-
-  const bgClass = useMemo(() => {
-    if (status === "success") return "bg-green-600";
-    if (status === "error") return "bg-red-700";
-    return "bg-black";
-  }, [status]);
+export default function App() {
+  const [code, setCode] = useState(getStoredCode());
+  const [adminPw, setAdminPw] = useState(getAdminPassword());
+  const [input, setInput] = useState("");
+  const [masked, setMasked] = useState("");
+  const [showAdmin, setShowAdmin] = useState(false);
+  const maskTimer = useRef(null);
 
   useEffect(() => {
     return () => {
-      if (resetTimer.current) window.clearTimeout(resetTimer.current);
-      maskTimers.current.forEach((t) => t && clearTimeout(t));
+      if (maskTimer.current) clearTimeout(maskTimer.current);
     };
   }, []);
 
-  const handleDigit = (d) => {
-    if (!isLocked || status === "error" || digits.length >= 8) return;
-
-    const nextDigits = [...digits, d];
-    const idx = nextDigits.length - 1;
-
-    setDigits(nextDigits);
-    setMasked((prev) => {
-      const m = prev.slice();
-      m[idx] = false;
-      return m;
+  function pushDigit(d) {
+    const next = (input + d).slice(0, 8);
+    setInput(next);
+    setMasked(prev => {
+      const raw = prev.replace(/./g, "•") + d;
+      const capped = raw.slice(0, next.length);
+      if (maskTimer.current) clearTimeout(maskTimer.current);
+      maskTimer.current = setTimeout(() => {
+        setMasked("•".repeat(next.length));
+      }, MASK_DELAY_MS);
+      return capped;
     });
+  }
 
-    if (maskTimers.current[idx]) clearTimeout(maskTimers.current[idx]);
-    maskTimers.current[idx] = setTimeout(() => {
-      setMasked((prev) => {
-        const m = prev.slice();
-        m[idx] = true;
-        return m;
-      });
-    }, MASK_DELAY_MS);
+  function clearInput() {
+    setInput("");
+    setMasked("");
+  }
 
-    if (nextDigits.length === 8) checkCode(nextDigits.join(""));
-  };
-
-  const backspace = () => {
-    if (!isLocked || status === "error" || digits.length === 0) return;
-    const next = digits.slice(0, -1);
-    const idx = digits.length - 1;
-    if (maskTimers.current[idx]) {
-      clearTimeout(maskTimers.current[idx]);
-      maskTimers.current[idx] = null;
-    }
-    setDigits(next);
-    setMasked((prev) => prev.slice(0, next.length));
-  };
-
-  const clearAll = () => {
-    if (!isLocked || status === "error") return;
-    maskTimers.current.forEach((t) => t && clearTimeout(t));
-    maskTimers.current = [];
-    setDigits([]);
-    setMasked([]);
-  };
-
-  function checkCode(input) {
-    const ok = input === secret;
-    if (ok) {
-      setStatus("success");
-      setMessage("Unlocked");
+  function checkCode() {
+    if (input === code) {
+      alert("Unlocked");
+      clearInput();
     } else {
-      setStatus("error");
-      setMessage("Incorrect combination");
-
-      // play audio on incorrect attempt
-      try {
-        const audio = new Audio("/safe-locked.mp3");
-        audio.play().catch(() => {});
-      } catch (e) {
-        console.error("Audio playback failed:", e);
-      }
-
-      resetTimer.current = window.setTimeout(() => {
-        clearAll();
-        setStatus("idle");
-        setMessage("Enter code");
-      }, 5000);
+      alert("Incorrect");
+      clearInput();
     }
   }
 
-  const keypad = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "bksp", "0", "clear"];
+  function toggleAdmin() {
+    setShowAdmin(s => !s);
+  }
 
-  return (
-    <div className={`${bgClass} min-h-screen text-white flex items-center justify-center p-6`}>
-      <div className="w-full max-w-sm sm:max-w-md md:max-w-lg">
-        <header className="mb-6">
-          <LogoBar onLongPress={() => setShowAuth(true)} />
-          <h1 className="mt-4 text-center text-3xl font-semibold tracking-tight select-none">
-            {message}
-          </h1>
-          {isAdmin && <p className="mt-2 text-center text-white/70 text-sm">Admin mode</p>}
-        </header>
-
-        {status === "success" && !isAdmin && (
-          <div className="mb-6">
-            <ResetBar
-              onLongPress={() => {
-                clearAll();
-                setStatus("idle");
-                setMessage("Enter code");
-              }}
-            />
-          </div>
-        )}
-
-        {!isAdmin && (
-          <>
-            <div className="grid grid-cols-8 gap-2 mb-6">
-              {Array.from({ length: 8 }).map((_, i) => {
-                const filled = i < digits.length;
-                const char = filled ? (masked[i] ? "*" : digits[i]) : "";
-                return (
-                  <div
-                    key={i}
-                    className="h-14 rounded-xl flex items-center justify-center text-2xl font-medium bg-white/10 backdrop-blur-sm border border-white/20"
-                    aria-label={`Digit ${i + 1} ${filled ? "set" : "empty"}`}
-                  >
-                    <span className="select-none">{char}</span>
-                  </div>
-                );
-              })}
-            </div>
-
-            <div className="grid grid-cols-3 gap-3">
-              {keypad.map((k) => {
-                const isAction = k === "bksp" || k === "clear";
-                const label = k === "bksp" ? "Backspace" : k === "clear" ? "Clear" : k;
-                const onClick = () => {
-                  if (k === "bksp") backspace();
-                  else if (k === "clear") clearAll();
-                  else handleDigit(k);
-                };
-                return (
-                  <button
-                    key={k}
-                    onClick={onClick}
-                    disabled={!isLocked && !isAction}
-                    className="h-16 rounded-2xl border border-white/20 bg-white/10 text-2xl font-semibold flex items-center justify-center active:scale-95 transition disabled:opacity-50 disabled:cursor-not-allowed"
-                    aria-label={label}
-                  >
-                    {label}
-                  </button>
-                );
-              })}
-            </div>
-          </>
-        )}
-
-        {isAdmin && (
-          <AdminPanel
-            secret={secret}
-            onSetSecret={(next) => {
-              setSecret(next);
-              setStoredCode(next);
-            }}
-            onExit={() => {
-              setIsAdmin(false);
-              window.location.hash = "";
-            }}
-          />
-        )}
-      </div>
-
-      {showAuth && (
-        <AuthModal
-          onClose={() => setShowAuth(false)}
-          onSuccess={() => {
-            setIsAdmin(true);
-            setShowAuth(false);
-          }}
-        />
-      )}
-    </div>
-  );
-}
-
-function useLongPress(callback, ms = 1200) {
-  const timer = useRef(null);
-  const start = () => {
-    if (timer.current) window.clearTimeout(timer.current);
-    timer.current = window.setTimeout(callback, ms);
-  };
-  const clear = () => {
-    if (timer.current) {
-      window.clearTimeout(timer.current);
-      timer.current = null;
-    }
-  };
-  return {
-    onMouseDown: start,
-    onMouseUp: clear,
-    onMouseLeave: clear,
-    onTouchStart: start,
-    onTouchEnd: clear,
-    onTouchCancel: clear,
-  };
-}
-
-function LogoBar({ onLongPress }) {
-  const handlers = useLongPress(onLongPress, 1200);
-  return (
-    <div
-      className="w-full h-20 flex items-center justify-center select-none"
-      {...handlers}
-      aria-label="Logo"
-      title="Press and hold to open admin"
-    >
-      <img src="/trend.png" alt="VaultUnlock Logo" className="h-16 object-contain" />
-    </div>
-  );
-}
-
-function ResetBar({ onLongPress }) {
-  const handlers = useLongPress(onLongPress, 1200);
-  return (
-    <button
-      className="w-full h-12 rounded-2xl bg-white/10 border border-white/20 flex items-center justify-center text-lg font-semibold tracking-wide"
-      {...handlers}
-      aria-label="Reset"
-      title="Press and hold to reset"
-    >
-      HOLD TO RESET
-    </button>
-  );
-}
-
-function AuthModal({ onClose, onSuccess }) {
-  const [pwd, setPwd] = useState("");
-  const [msg, setMsg] = useState("Enter admin password");
-  const inputRef = useRef(null);
-
-  useEffect(() => {
-    inputRef.current?.focus();
-    const onEsc = (e) => {
-      if (e.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", onEsc);
-    return () => window.removeEventListener("keydown", onEsc);
-  }, [onClose]);
-
-  const tryOpen = () => {
-    const real = getAdminPassword();
-    if (pwd === real) {
-      setMsg("Access granted");
-      onSuccess();
-    } else {
-      setMsg("Wrong password");
-      setPwd("");
-      inputRef.current?.focus();
-    }
-  };
-
-  return (
-    <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
-      <div className="w-full max-w-sm bg-black border border-white/20 rounded-2xl p-5 text-white">
-        <h2 className="text-xl font-semibold mb-2">Admin auth</h2>
-        <p className="text-sm text-white/70 mb-4">{msg}</p>
-        <label className="block mb-3">
-          <span className="text-sm text-white/80">Password</span>
-          <input
-            ref={inputRef}
-            className="mt-1 w-full h-12 bg-black/40 border border-white/20 rounded-xl px-3 text-lg outline-none"
-            type="password"
-            value={pwd}
-            onChange={(e) => setPwd(e.target.value)}
-            placeholder="Enter password"
-            onKeyDown={(e) => {
-              if (e.key === "Enter") tryOpen();
-            }}
-          />
-        </label>
-        <div className="flex gap-3">
-          <button
-            onClick={tryOpen}
-            className="flex-1 h-12 rounded-xl border border-white/20 bg-white/10 text-lg font-semibold"
-          >
-            Open
-          </button>
-          <button
-            onClick={onClose}
-            className="flex-1 h-12 rounded-xl border border-white/20 bg-white/10 text-lg font-semibold"
-          >
-            Cancel
-          </button>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function AdminPanel({ secret, onSetSecret, onExit }) {
-  const [current, setCurrent] = useState("");
-  const [next, setNext] = useState("");
-  const [confirmNext, setConfirmNext] = useState("");
-  const [msg, setMsg] = useState("Enter current code and new code");
-
-  const save = () => {
-    if (![current, next, confirmNext].every((c) => /^[0-9]{8}$/.test(c))) {
-      setMsg("All fields must be eight digits");
+  function saveNewCode(e) {
+    e.preventDefault();
+    const next = e.target.elements.newcode.value.trim();
+    if (!/^[0-9]{8}$/.test(next)) {
+      alert("Code must be eight digits");
       return;
     }
-    if (current !== secret) {
-      setMsg("Current code does not match");
-      return;
-    }
-    if (next !== confirmNext) {
-      setMsg("New codes do not match");
-      return;
-    }
-    onSetSecret(next);
-    setMsg("Saved new code");
-  };
+    setCode(next);
+    setStoredCode(next);
+    alert("Code updated");
+  }
 
-  // exit fullscreen helper
-  const exitFullscreen = async () => {
+  function saveNewAdmin(e) {
+    e.preventDefault();
+    const a = e.target.elements.apw.value.trim();
+    if (a.length < 3) {
+      alert("Admin password too short");
+      return;
+    }
+    setAdminPw(a);
+    setAdminPassword(a);
+    alert("Admin password updated");
+  }
+
+  async function exitFullscreen() {
     try {
-      const d = document;
-      const hasFs =
-        d.fullscreenElement ||
-        d.webkitFullscreenElement ||
-        d.mozFullScreenElement ||
-        d.msFullscreenElement;
-
-      if (!hasFs) {
-        setMsg("Fullscreen is not active");
+      // Works when page entered fullscreen via the Fullscreen API
+      if (document.fullscreenElement && document.exitFullscreen) {
+        await document.exitFullscreen();
         return;
       }
-
-      if (d.exitFullscreen) await d.exitFullscreen();
-      else if (d.webkitExitFullscreen) d.webkitExitFullscreen();
-      else if (d.mozCancelFullScreen) d.mozCancelFullScreen();
-      else if (d.msExitFullscreen) d.msExitFullscreen();
-
-      setMsg("Exited fullscreen");
-    } catch (e) {
-      setMsg("Could not exit fullscreen");
-      console.error(e);
+      // WebKit legacy
+      const anyDoc = document;
+      if (anyDoc.webkitFullscreenElement && anyDoc.webkitExitFullscreen) {
+        await anyDoc.webkitExitFullscreen();
+        return;
+      }
+      // Vendor specific older API on body
+      const anyEl = document;
+      if (anyEl.msFullscreenElement && anyEl.msExitFullscreen) {
+        await anyEl.msExitFullscreen();
+        return;
+      }
+      alert("Could not exit fullscreen from script. If the system started the browser in kiosk mode this is expected.");
+    } catch (err) {
+      alert("Exit fullscreen failed: " + String(err));
     }
-  };
+  }
 
   return (
-    <div className="bg-white/10 rounded-2xl p-4 border border-white/20">
-      <h2 className="text-xl mb-3 font-semibold">Admin settings</h2>
-      <p className="mb-4 text-sm text-white/70">{msg}</p>
-      <form
-        className="space-y-3"
-        onSubmit={(e) => {
-          e.preventDefault();
-          save();
-        }}
-      >
-        <Field label="Current code" value={current} onChange={setCurrent} />
-        <Field label="New code" value={next} onChange={setNext} />
-        <Field label="Confirm new code" value={confirmNext} onChange={setConfirmNext} />
-        <div className="flex gap-3 pt-2">
-          <button
-            type="submit"
-            className="flex-1 h-12 rounded-xl border border-white/20 bg-white/10 text-lg font-semibold"
-          >
-            Save
-          </button>
-          <button
-            onClick={exitFullscreen}
-            type="button"
-            className="flex-1 h-12 rounded-xl border border-white/20 bg-white/10 text-lg font-semibold"
-            title="Leave fullscreen mode"
-          >
-            Exit fullscreen
-          </button>
-          <button
-            onClick={onExit}
-            type="button"
-            className="flex-1 h-12 rounded-xl border border-white/20 bg-white/10 text-lg font-semibold"
-          >
-            Exit
-          </button>
+    <div style={{ maxWidth: 420, margin: "2rem auto", fontFamily: "system-ui, sans-serif" }}>
+      <h1>Vault Unlock</h1>
+
+      <div style={{ marginBottom: "0.5rem", fontSize: "1.5rem", letterSpacing: "0.2rem", border: "1px solid #ccc", padding: "0.5rem", textAlign: "center" }}>
+        {masked || "________"}
+      </div>
+
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: "0.5rem" }}>
+        {[1,2,3,4,5,6,7,8,9].map(n => (
+          <button key={n} onClick={() => pushDigit(String(n))} style={{ padding: "1rem", fontSize: "1.25rem" }}>{n}</button>
+        ))}
+        <button onClick={clearInput} style={{ padding: "1rem" }}>Clear</button>
+        <button onClick={() => pushDigit("0")} style={{ padding: "1rem", fontSize: "1.25rem" }}>0</button>
+        <button onClick={checkCode} style={{ padding: "1rem" }}>Enter</button>
+      </div>
+
+      <div style={{ marginTop: "1rem" }}>
+        <button onClick={toggleAdmin}>Admin</button>
+      </div>
+
+      {showAdmin && (
+        <div style={{ marginTop: "1rem", border: "1px solid #ddd", padding: "1rem", borderRadius: 8 }}>
+          <h2>Admin Panel</h2>
+
+          <form onSubmit={saveNewCode} style={{ marginBottom: "1rem" }}>
+            <label>
+              New unlock code
+              <input name="newcode" defaultValue={code} maxLength={8} pattern="[0-9]{8}" style={{ marginLeft: "0.5rem" }} />
+            </label>
+            <button type="submit" style={{ marginLeft: "0.5rem" }}>Save</button>
+          </form>
+
+          <form onSubmit={saveNewAdmin} style={{ marginBottom: "1rem" }}>
+            <label>
+              New admin password
+              <input name="apw" type="password" defaultValue={adminPw} style={{ marginLeft: "0.5rem" }} />
+            </label>
+            <button type="submit" style={{ marginLeft: "0.5rem" }}>Save</button>
+          </form>
+
+          <div style={{ marginTop: "1rem" }}>
+            <button onClick={exitFullscreen}>Exit Fullscreen</button>
+          </div>
+
+          <p style={{ fontSize: "0.9rem", color: "#555", marginTop: "0.5rem" }}>
+            Note
+            This button works when the page put itself into fullscreen
+            If the OS started Chromium in kiosk mode the browser will ignore script exit requests
+          </p>
         </div>
-      </form>
+      )}
     </div>
-  );
-}
-
-function Field({ label, value, onChange }) {
-  return (
-    <label className="block">
-      <span className="text-sm text-white/80">{label}</span>
-      <input
-        className="mt-1 w-full h-12 bg-black/40 border border-white/20 rounded-xl px-3 tracking-widest text-lg outline-none"
-        inputMode="numeric"
-        maxLength={8}
-        value={value}
-        onChange={(e) => onChange(e.target.value.replace(/\D/g, "").slice(0, 8))}
-        placeholder="Eight digits"
-      />
-    </label>
   );
 }
