@@ -50,6 +50,7 @@ export default function KeypadUnlockApp() {
   const [secret, setSecret] = useState(getStoredCode());
   const [isAdmin, setIsAdmin] = useState(false);
   const [showAuth, setShowAuth] = useState(false);
+  const [showVideo, setShowVideo] = useState(false);
   const isLocked = status !== "success";
   const resetTimer = useRef(null);
   const maskTimers = useRef([]);
@@ -139,6 +140,7 @@ export default function KeypadUnlockApp() {
     if (ok) {
       setStatus("success");
       setMessage("Unlocked");
+      setShowVideo(true);
     } else {
       setStatus("error");
       setMessage("Incorrect combination");
@@ -258,6 +260,13 @@ export default function KeypadUnlockApp() {
             setIsAdmin(true);
             setShowAuth(false);
           }}
+        />
+      )}
+
+      {showVideo && (
+        <VideoPlayer
+          src="/correct.webm"
+          onEnded={() => setShowVideo(false)}
         />
       )}
     </div>
@@ -509,5 +518,34 @@ function Field({ label, value, onChange }) {
         placeholder="Eight digits"
       />
     </label>
+  );
+}
+
+function VideoPlayer({ src, onEnded }) {
+  const videoRef = useRef(null);
+
+  useEffect(() => {
+    const playVideo = async () => {
+      try {
+        if (videoRef.current) {
+          await videoRef.current.play();
+        }
+      } catch (err) {
+        console.error("Video playback failed:", err);
+      }
+    };
+    playVideo();
+  }, []);
+
+  return (
+    <div className="fixed inset-0 bg-black z-50 flex items-center justify-center">
+      <video
+        ref={videoRef}
+        src={src}
+        className="w-full h-full object-contain"
+        onEnded={onEnded}
+        playsInline
+      />
+    </div>
   );
 }
