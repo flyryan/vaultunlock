@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 const DEFAULT_CODE = "24681357";
 const STORAGE_KEY = "secret_code";
@@ -76,6 +76,19 @@ export default function KeypadUnlockApp() {
     };
   }, []);
 
+  const toggleFullscreen = useCallback(() => {
+    if (typeof document === "undefined") return;
+    try {
+      if (!document.fullscreenElement) {
+        document.documentElement?.requestFullscreen?.().catch?.(() => {});
+      } else {
+        document.exitFullscreen?.().catch?.(() => {});
+      }
+    } catch (err) {
+      console.error("Fullscreen toggle failed", err);
+    }
+  }, []);
+
   const handleDigit = (d) => {
     if (!isLocked || status === "error" || digits.length >= 8) return;
 
@@ -147,6 +160,11 @@ export default function KeypadUnlockApp() {
   }
 
   const keypad = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "bksp", "0", "clear"];
+  const backspaceHandlers = usePressActions({
+    onShortPress: backspace,
+    onLongPress: toggleFullscreen,
+    delay: 1200,
+  });
 
   return (
     <div className={`${bgClass} min-h-screen text-white flex items-center justify-center p-6`}>
@@ -194,16 +212,18 @@ export default function KeypadUnlockApp() {
             <div className="grid grid-cols-3 gap-3">
               {keypad.map((k) => {
                 const isAction = k === "bksp" || k === "clear";
+                const isBackspace = k === "bksp";
                 const label = k === "bksp" ? "Backspace" : k === "clear" ? "Clear" : k;
                 const onClick = () => {
                   if (k === "bksp") backspace();
                   else if (k === "clear") clearAll();
                   else handleDigit(k);
                 };
+                const actionProps = isBackspace ? backspaceHandlers : { onClick };
                 return (
                   <button
                     key={k}
-                    onClick={onClick}
+                    {...actionProps}
                     disabled={!isLocked && !isAction}
                     className="h-16 rounded-2xl border border-white/20 bg-white/10 text-2xl font-semibold flex items-center justify-center active:scale-95 transition disabled:opacity-50 disabled:cursor-not-allowed"
                     aria-label={label}
@@ -263,6 +283,68 @@ function useLongPress(callback, ms = 1200) {
     onTouchStart: start,
     onTouchEnd: clear,
     onTouchCancel: clear,
+  };
+}
+
+function usePressActions({ onShortPress, onLongPress, delay = 1200 }) {
+  const timer = useRef(null);
+  const longPressTriggered = useRef(false);
+  const suppressClick = useRef(false);
+
+  useEffect(() => {
+    return () => {
+      if (timer.current) window.clearTimeout(timer.current);
+    };
+  }, []);
+
+  const clearTimer = () => {
+    if (timer.current) {
+      window.clearTimeout(timer.current);
+      timer.current = null;
+    }
+  };
+
+  const start = () => {
+    if (timer.current) window.clearTimeout(timer.current);
+    longPressTriggered.current = false;
+    timer.current = window.setTimeout(() => {
+      longPressTriggered.current = true;
+      suppressClick.current = true;
+      onLongPress?.();
+    }, delay);
+  };
+
+  const end = () => {
+    if (!timer.current) return;
+    clearTimer();
+    if (!longPressTriggered.current) {
+      suppressClick.current = true;
+      onShortPress?.();
+    }
+    longPressTriggered.current = false;
+  };
+
+  const cancel = () => {
+    clearTimer();
+    longPressTriggered.current = false;
+  };
+
+  return {
+    onMouseDown: start,
+    onTouchStart: start,
+    onMouseUp: end,
+    onTouchEnd: end,
+    onMouseLeave: cancel,
+    onTouchCancel: cancel,
+    onClick: (event) => {
+      if (suppressClick.current) {
+        suppressClick.current = false;
+        event.preventDefault();
+        event.stopPropagation();
+        return;
+      }
+      onShortPress?.();
+    },
   };
 }
 
